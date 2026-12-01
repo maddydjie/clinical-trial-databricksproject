@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.duckdb
+*.duckdb.wal
+.env
+.databrickscfg
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
