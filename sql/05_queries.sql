@@ -29,14 +29,15 @@ WHERE is_treated
 GROUP BY actual_arm
 ORDER BY actual_arm;
 
--- Q3. Safety: top 10 TEAE preferred terms by number of subjects (not events)
+-- Q3. Safety: top 10 TEAE preferred terms by number of subjects.
+--     'records' counts AE records; one event can span several records.
 SELECT m.meddra_system_organ_class, m.meddra_preferred_term,
-       COUNT(DISTINCT f.subject_sk) AS subjects, SUM(f.ae_count) AS events
+       COUNT(DISTINCT f.subject_sk) AS subjects, SUM(f.ae_count) AS records
 FROM gold.fact_adverse_event f
 JOIN gold.dim_meddra_term m ON m.meddra_sk = f.meddra_sk
 WHERE f.is_treatment_emergent
 GROUP BY ALL
-ORDER BY subjects DESC, events DESC
+ORDER BY subjects DESC, records DESC
 LIMIT 10;
 
 -- Q4. Safety: serious TEAEs by SOC and actual arm
@@ -120,6 +121,23 @@ SELECT ae_sk, start_date, end_date FROM silver.adverse_event WHERE end_date < st
 
 -- DQ5. Partial AE start dates by precision (expected: DAY 1165, MONTH 15, YEAR 11)
 SELECT start_date_precision, COUNT(*) AS n FROM silver.adverse_event GROUP BY ALL ORDER BY n DESC;
+
+-- DQ7. One event recorded in several AE records (same subject, PT, start
+--      and end date). Expected: 295 groups covering 604 records. Not an
+--      error: the event was re-captured as outcome/severity changed.
+SELECT COUNT(*) AS groups, SUM(n) AS records
+FROM (SELECT usubjid, meddra_preferred_term, start_date_original, end_date_original, COUNT(*) AS n
+      FROM silver.adverse_event GROUP BY ALL HAVING COUNT(*) > 1);
+
+-- DQ8. Source study day inconsistent with the dates (expected: 1 row,
+--      01-716-1063 AESEQ 1: starts on the first-dose day, so study day
+--      should be 1, but source AESTDY = 366)
+SELECT ae.usubjid, ae.ae_sequence, ae.start_date, s.reference_start_date, ae.start_study_day
+FROM silver.adverse_event ae JOIN silver.subject s USING (subject_sk)
+WHERE ae.start_date IS NOT NULL
+  AND ae.start_study_day <> CASE WHEN ae.start_date >= s.reference_start_date
+                                 THEN datediff(ae.start_date, s.reference_start_date) + 1
+                                 ELSE datediff(ae.start_date, s.reference_start_date) END;
 
 -- DQ6. Rows the bronze CSV parser could not fit (expected: 0).
 --      Only if bronze.ds has a _rescued_data column (DESCRIBE bronze.ds).

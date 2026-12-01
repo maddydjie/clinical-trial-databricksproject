@@ -52,6 +52,8 @@ Open `sql/05_queries.sql` and run the queries **one at a time**: put the cursor 
 | DQ1, DQ3, DQ4 | 0 rows |
 | DQ2 | 1 row: 01-711-1143, visit 9.20, n = 2 |
 | DQ5 | DAY 1165, MONTH 15, YEAR 11 |
+| DQ7 | 295 groups, 604 records (repeat records of the same event) |
+| DQ8 | 1 row: 01-716-1063, AESEQ 1, source study day 366 |
 | G1 | PK and FK constraints listed for silver, silver_plus and gold |
 
 ## 7. Look at lineage

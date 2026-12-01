@@ -4,7 +4,7 @@
 --   dim_site              one row per site
 --   dim_subject           one row per subject (+ subject-level flags)
 --   dim_meddra_term       one row per MedDRA preferred term within SOC
---   fact_adverse_event    grain: one row per adverse event (transaction fact)
+--   fact_adverse_event    grain: one row per SDTM AE record (transaction fact)
 --   fact_site_enrollment  grain: one row per site (accumulating snapshot)
 --
 -- Build order matters: dim_subject.has_teae is derived from
@@ -47,7 +47,11 @@ SELECT DISTINCT
 FROM silver.adverse_event;
 
 -- ---------------------------------------------------------------------
--- fact_adverse_event : one row per AE
+-- fact_adverse_event : one row per SDTM AE record
+-- Note: the same event can appear in several records (same AESPID, start
+-- and end date, captured at different visits as outcome/severity
+-- changed): 1,191 records, about 882 distinct events. Subject counts are
+-- unaffected. SUM(ae_count) counts records, not distinct events.
 --
 -- Treatment-emergent (TEAE) rule used here:
 --   AE starts on or after the subject's first dose date. No upper window
@@ -64,7 +68,7 @@ FROM silver.adverse_event;
 -- dates never create a misleading day count.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE TABLE gold.fact_adverse_event
-COMMENT 'AE fact, grain = one row per adverse event. Includes treatment-emergent flag (start on/after first dose, partial dates resolved conservatively)'
+COMMENT 'AE fact, grain = one row per SDTM AE record (an event can span several records). Includes treatment-emergent flag (start on/after first dose, partial dates resolved conservatively)'
 AS
 SELECT
   ae.ae_sk,
@@ -205,7 +209,7 @@ ALTER TABLE gold.fact_site_enrollment ADD CONSTRAINT fk_fse_site         FOREIGN
 
 ALTER TABLE gold.fact_adverse_event ALTER COLUMN is_treatment_emergent COMMENT 'TRUE when the AE started on or after the first dose. Partial dates compared at known precision and resolved conservatively (TRUE if it cannot be ruled out)';
 ALTER TABLE gold.fact_adverse_event ALTER COLUMN days_from_first_dose  COMMENT 'AE start date minus first dose date, in days (0 = day of first dose). NULL for partial start dates';
-ALTER TABLE gold.fact_adverse_event ALTER COLUMN ae_count              COMMENT 'Always 1. Additive measure: SUM(ae_count) = number of adverse events';
+ALTER TABLE gold.fact_adverse_event ALTER COLUMN ae_count              COMMENT 'Always 1. Additive measure: SUM(ae_count) = number of AE records (not distinct events)';
 ALTER TABLE gold.dim_subject ALTER COLUMN is_enrolled      COMMENT 'TRUE when the subject passed screening and was randomised (not a screen failure)';
 ALTER TABLE gold.dim_subject ALTER COLUMN is_treated       COMMENT 'TRUE when the subject received at least one dose. Defines the safety population used for TEAE rates';
 ALTER TABLE gold.dim_subject ALTER COLUMN actual_arm       COMMENT 'Treatment actually received. Safety metrics are reported by actual arm';

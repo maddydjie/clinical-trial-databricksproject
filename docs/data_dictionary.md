@@ -11,7 +11,7 @@ Source notation: `DM.AGE` means SDTM domain DM, variable AGE.
 | Table | Grain | Rows |
 | --- | --- | --- |
 | `dm` | one row per subject | 306 |
-| `ae` | one row per adverse event | 1,191 |
+| `ae` | one row per AE record | 1,191 |
 | `sv` | one row per actual visit | 3,559 |
 | `ex` | one row per constant-dosing interval | 591 |
 | `ds` | one row per disposition / milestone event | 596 |
@@ -91,7 +91,9 @@ Every SDTM column is kept as `STRING`, exactly as delivered. Two audit columns a
 | start_date / end_date | DATE | Interval dates (end missing for 6 rows) | EX.EXSTDTC, EX.EXENDTC |
 | source_domain | STRING | Lineage label | 'SDTM.EX' |
 
-### adverse_event: one row per AE (1,191 rows)
+### adverse_event: one row per SDTM AE record (1,191 rows)
+
+One adverse event can span several records: 295 groups (604 records) share subject, PT, start and end date, and 294 of them share one AESPID. They were re-captured at later visits as outcome or severity changed. That gives about 882 distinct events. Query DQ7 lists them.
 
 | Column | Type | Definition | Source |
 | --- | --- | --- | --- |
@@ -178,7 +180,7 @@ Grain: one preferred term within a system organ class. `meddra_sk` (PK, xxhash64
 | has_teae (218 subjects), has_serious_teae (3) | Rolled up from fact_adverse_event |
 
 ### fact_adverse_event (1,191 rows)
-Grain: **one row per adverse event**.
+Grain: **one row per SDTM AE record** (see the note on adverse_event).
 
 | Column | Definition |
 | --- | --- |
@@ -186,7 +188,7 @@ Grain: **one row per adverse event**.
 | usubjid, ae_sequence, meddra_lowest_level_term | Degenerate attributes for traceability |
 | start_date_imputed, start_date_precision, start_date_partial_flag, end_date | Dates |
 | severity, is_serious, relationship_to_drug, outcome | AE attributes |
-| is_treatment_emergent | 1,126 of 1,191 AEs. Rule: start on/after first dose. Partial dates compared at known precision, conservatively |
+| is_treatment_emergent | 1,126 of 1,191 records. Rule: start on/after first dose. Partial dates compared at known precision, conservatively |
 | days_from_first_dose | INT, complete start dates only (0 = day of first dose) |
 | ae_count | Always 1. Additive measure |
 

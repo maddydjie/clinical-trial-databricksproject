@@ -152,7 +152,7 @@ FROM bronze.ex;
 -- + precision + flag. Nothing is lost and nothing is silently guessed.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE TABLE silver.adverse_event
-COMMENT 'One row per adverse event (SDTM AE): verbatim term, MedDRA hierarchy, severity, seriousness, causality, and partial-date handling'
+COMMENT 'One row per SDTM AE record (one event can span several records): verbatim term, MedDRA hierarchy, severity, seriousness, causality, and partial-date handling'
 AS
 SELECT
   xxhash64(USUBJID, CAST(CAST(AESEQ AS DOUBLE) AS INT)) AS ae_sk,

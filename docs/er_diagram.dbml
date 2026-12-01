@@ -126,7 +126,7 @@ Table gold.dim_meddra_term {
 }
 
 Table gold.fact_adverse_event {
-  ae_sk bigint [pk, note: 'Grain: one row per AE']
+  ae_sk bigint [pk, note: 'Grain: one row per SDTM AE record']
   subject_sk bigint [ref: > gold.dim_subject.subject_sk]
   site_sk bigint [ref: > gold.dim_site.site_sk]
   meddra_sk bigint [ref: > gold.dim_meddra_term.meddra_sk]
